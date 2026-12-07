@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Cultura Clásica</title>
+<meta name="claude:search" content="Quiz interactivo de Cultura Clásica (3.º ESO, tema 2) con 60 preguntas tipo test sobre la Grecia y la Roma antiguas. Eliges cuántas preguntas jugar, salen al azar y en orden distinto cada vez, cada respuesta se corrige al momento y al final se muestra la nota de 0 a 10. Estética futbolera rojiblanca con rayas, marcador y campo de fútbol.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a kid's study game, loud and cheerful but clear to read
+   IDEA   a football match day: jersey stripes, stadium scoreboard, the ball crossing the pitch towards goal
+   PICTURE the live scoreboard + pitch strip where the ball advances with every question; a striped medal with the final mark
+   COLOUR red #cb3524 and white stripes dominate, deep navy support, pitch green for correct, red for misses
+   TYPE   Anton (scoreboard / shirt numbers) + Nunito (friendly body)
+   LAYOUT striped band with a navy plate holding title, score and pitch; one calm card column below, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1130);--ink:light-dark(#141b3d,#f2f3fa);--soft:light-dark(#596184,#aeb4d3);--card:light-dark(#ffffff,#141c45);--line:light-dark(#dde0ec,#2b3668);--red:#cb3524;--redd:#962015;--wh:light-dark(#ffffff,#ececf2);--navy:#1b2557;--ok:light-dark(#17824a,#4fd88c);--okbg:light-dark(#e2f5e9,#12392a);--ko:light-dark(#c0281c,#ff7d70);--kobg:light-dark(#fde6e3,#3d1820);--focus:light-dark(#1b2557,#ffd84d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:700 17px/1.5 Nunito,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+.num,h1,.fb h2,.opt b{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:repeating-linear-gradient(90deg,var(--red) 0 42px,var(--wh) 42px 84px);padding:28px max(16px,4vw) 0}
+.plate{max-width:800px;margin:0 auto -44px;background:var(--navy);color:#fff;border-radius:20px;padding:20px clamp(16px,4vw,30px) 18px;box-shadow:0 8px 0 rgba(0,0,0,.14);position:relative}
+h1{margin:0;font-size:clamp(34px,6vw,50px);line-height:1.05;letter-spacing:.01em;text-wrap:balance}
+.sub{margin:4px 0 0;color:#c8cef0;font-size:16px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:16px;background:#0f1638;border-radius:14px;padding:8px 14px}
+.side{display:flex;align-items:baseline;gap:10px}
+.side.r{justify-content:flex-end}
+.board .num{font-size:clamp(38px,7vw,50px);line-height:1}
+.side .lab{font-size:14px;color:#c8cef0}
+.okc{color:#5fe398}.koc{color:#ff8173}
+.mid{text-align:center;font-size:14px;color:#c8cef0;white-space:nowrap}
+.mid strong{display:block;color:#fff;font-size:18px}
+.pitch{position:relative;height:42px;margin-top:12px;border-radius:10px;border:2px solid rgba(255,255,255,.55);background:repeating-linear-gradient(90deg,#2f9147 0 32px,#28813e 32px 64px);overflow:hidden}
+.pitch::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid rgba(255,255,255,.6)}
+.pitch::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid rgba(255,255,255,.6);border-radius:50%}
+.goal{position:absolute;right:-2px;top:9px;width:14px;height:20px;border:3px solid #fff;border-right:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 5px)}
+.ball{position:absolute;top:50%;left:calc(6px + (100% - 50px) * var(--p,0));width:28px;height:28px;transform:translateY(-50%);transition:left .7s cubic-bezier(.3,1.4,.5,1);z-index:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+</style>
+<header class="hero">
+  <div class="plate">
+    <h1>Quiz de Cultura Clásica</h1>
+    <p class="sub">Tema 2 · Grecia y Roma · 60 preguntas en el banquillo</p>
+    <div class="board" id="board" hidden>
+      <div class="side"><span class="num okc" id="okN">0</span><span class="lab">aciertos</span></div>
+      <div class="mid" id="mid">Pregunta<strong>1 de 10</strong></div>
+      <div class="side r"><span class="lab">fallos</span><span class="num koc" id="koN">0</span></div>
+    </div>
+    <div class="pitch" aria-hidden="true">
+      <svg class="ball" id="ball" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#141b3d" stroke-width="1.5"/><path d="M14 8.5l5.2 3.8-2 6.1h-6.4l-2-6.1z" fill="#141b3d"/><path d="M14 8.5V1.6M19.2 12.3l6.4-2.1M17.2 18.4l4 5.4M10.8 18.4l-4 5.4M8.8 12.3l-6.4-2.1" stroke="#141b3d" stroke-width="1.5"/></svg>
+      <span class="goal"></span>
+    </div>
+  </div>
+</header>
+
+<style>
+main{max-width:800px;margin:0 auto;padding:68px max(16px,4vw) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 2px 0 var(--line)}
+h2{margin:0;font-size:clamp(22px,3.4vw,26px);line-height:1.2}
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:18px 0 8px}
+.big{text-align:center;line-height:1}
+.big .num{font-size:clamp(72px,14vw,104px);color:var(--red)}
+.big small{display:block;font-size:15px;color:var(--soft);margin-top:4px}
+.round{width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:28px;font-weight:900;line-height:1}
+.round:hover{border-color:var(--red)}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.chip{min-height:44px;min-width:56px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.note{color:var(--soft);font-size:16px;margin:0 0 20px;max-width:62ch}
+.btn{min-height:54px;padding:12px 28px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:900;font-size:19px;box-shadow:0 4px 0 var(--redd)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--redd)}
+.btn.alt{background:var(--navy);box-shadow:0 4px 0 #0c1233}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.best{margin:16px 0 0;font-size:16px;color:var(--soft)}
+.best b{color:var(--ink)}
+</style>
+<main>
+<section class="card" id="start" hidden>
+  <h2>¿Cuántas preguntas jugamos?</h2>
+  <div class="pick">
+    <button class="round" id="minus" aria-label="Una pregunta menos">−</button>
+    <div class="big"><span class="num" id="nOut">10</span><small>preguntas de 60</small></div>
+    <button class="round" id="plus" aria-label="Una pregunta más">+</button>
+  </div>
+  <input type="range" id="nRange" min="1" max="60" value="10" aria-label="Número de preguntas">
+  <div class="chips" id="chips"></div>
+  <p class="note">Las preguntas salen al azar entre las 60 del tema y en un orden distinto en cada partido. Las respuestas también se barajan, así que no vale memorizar letras.</p>
+  <button class="btn" id="go">¡Saque inicial!</button>
+  <p class="best" id="best" hidden></p>
+</section>
+
+<style>
+.qmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:15px}
+.quit{background:none;border:0;color:var(--soft);font-weight:800;text-decoration:underline;padding:0;min-height:32px}
+.qtext{font-size:clamp(20px,3.2vw,24px);font-weight:800;line-height:1.3;margin:8px 0 18px;text-wrap:pretty}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:58px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;line-height:1.35}
+.opt b{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:20px}
+.opt span{flex:1}
+.opt i{font-style:normal;font-weight:900;font-size:22px;flex:none}
+.opt:hover:not(:disabled){border-color:var(--red);background:color-mix(in srgb,var(--red) 6%,var(--card))}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok)}.opt.ok i{color:var(--ok)}
+.opt.ko{border-color:var(--ko);background:var(--kobg)}.opt.ko b{background:var(--ko)}.opt.ko i{color:var(--ko)}
+.opt.dim{opacity:.5}
+.fb{margin-top:18px;border-radius:16px;padding:16px 18px;border:2px solid}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}.fb.ko{background:var(--kobg);border-color:var(--ko)}
+.fb h2{font-size:32px;line-height:1.1;margin:0}
+.fb.ok h2{color:var(--ok)}.fb.ko h2{color:var(--ko)}
+.fb p{margin:6px 0 0}
+.fb .why{font-weight:600;color:var(--ink)}
+.fb .btn{margin-top:14px}
+</style>
+<section class="card" id="play" hidden>
+  <div class="qmeta"><span id="qCount">Pregunta 1 de 10</span><button class="quit" id="quit">Salir del partido</button></div>
+  <p class="qtext" id="qText"></p>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb" hidden aria-live="polite">
+    <h2 id="fbTitle"></h2>
+    <p id="fbText"></p>
+    <p class="why" id="fbWhy"></p>
+    <button class="btn" id="next">Siguiente pregunta</button>
+  </div>
+</section>
+
+<style>
+.final{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,36px);align-items:center}
+.medal{width:clamp(170px,30vw,210px);aspect-ratio:1;border-radius:50%;background:repeating-linear-gradient(90deg,var(--red) 0 18px,#fff 18px 36px);border:8px solid var(--navy);display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.core{width:72%;aspect-ratio:1;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-content:center;text-align:center;line-height:1}
+.core .num{font-size:clamp(46px,8vw,60px)}
+.core small{font-size:14px;color:#c8cef0;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.stat{border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.stat .num{display:block;font-size:34px;line-height:1.1}
+.stat span{font-size:14px;color:var(--soft)}
+.msg{margin:6px 0 0;color:var(--soft)}
+.review{margin-top:26px}
+.review h3{margin:0 0 10px;font-size:20px}
+.rv{border-top:1px solid var(--line);padding:12px 0}
+.rv p{margin:0}
+.rv .q{font-weight:800}
+.rv .y{color:var(--ko);font-weight:700}
+.rv .c{color:var(--ok);font-weight:800}
+.end-btns{margin-top:24px}
+@media(max-width:600px){.final{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.stats{width:100%}.pick{gap:8px}.board{padding:8px 10px}.side .lab{font-size:13px}}
+@media(max-width:400px){.side{flex-direction:column;align-items:flex-start;gap:0}.side.r{align-items:flex-end;flex-direction:column-reverse}}
+</style>
+<section class="card" id="end" hidden>
+  <div class="final">
+    <div class="medal"><div class="core"><span class="num" id="mark">0</span><small>sobre 10</small></div></div>
+    <div>
+      <h2 id="msgT"></h2>
+      <p class="msg" id="msgP"></p>
+      <div class="stats">
+        <div class="stat"><span class="num" style="color:var(--ok)" id="sOk">0</span><span>aciertos</span></div>
+        <div class="stat"><span class="num" style="color:var(--ko)" id="sKo">0</span><span>errores</span></div>
+        <div class="stat"><span class="num" id="sN">0</span><span>preguntas</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="row end-btns">
+    <button class="btn" id="again">Otro partido</button>
+    <button class="btn alt" id="change">Cambiar nº de preguntas</button>
+  </div>
+  <div class="review" id="review"></div>
+</section>
+</main>
+<canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9"></canvas>
+
+<script>
+{
+const Q=[
+{q:"¿Qué hecho corresponde al año 146 a. C. en la historia de Grecia?",o:["Los reinos helenísticos volvieron a unirse.","Atenas recuperó el gobierno de las ciudades griegas.","Grecia quedó incorporada a Roma como provincia.","Macedonia extendió sus fronteras hasta la India."],a:2,e:"En 146 a. C. Roma conquistó Grecia y la convirtió en provincia romana."},
+{q:"¿En qué se distinguían el Aqueronte y el Peneo de otros ríos griegos?",o:["Eran poco caudalosos y cruzaban llanuras.","Eran de curso intermitente y atravesaban las principales islas.","Eran largos y unían ciudades del interior.","Tenían mayor caudal y cruzaban parajes arbolados."],a:3,e:"Casi todos los ríos griegos son cortos y con poca agua; el Aqueronte y el Peneo son la excepción."},
+{q:"¿Qué desencadenó el final de la monarquía romana en el siglo VI a. C.?",o:["La guerra civil entre César y Pompeyo.","La expulsión del último rey por sus abusos de poder.","La derrota de Roma en la lucha por el Mediterráneo.","Una crisis económica que llevó a repartir el poder entre cuatro."],a:1,e:"Los romanos expulsaron a Tarquino el Soberbio en 509 a. C. y empezó la República."},
+{q:"Una nave bordea Italia desde la costa oriental, dobla el extremo sur y sube por la costa occidental. ¿Qué mares recorre por orden?",o:["Jónico, Adriático y Tirreno.","Tirreno, Jónico y Adriático.","Adriático, Tirreno y Jónico.","Adriático, Jónico y Tirreno."],a:3,e:"Costa este: Adriático. Punta sur: Jónico. Costa oeste: Tirreno."},
+{q:"¿Al término de qué mandato quedó dividido el Imperio romano en Oriente y Occidente?",o:["Del de Teodosio.","Del de Diocleciano.","Del de Constantino.","Del de Trajano."],a:0,e:"Al morir Teodosio, en 395 d. C., el Imperio se repartió entre sus dos hijos."},
+{q:"Un informe describe los recursos de Italia y menciona el cobre, el plomo, el estaño y el zinc. ¿Qué valoración conjunta del suelo y del subsuelo concuerda con el texto?",o:["Suelo poco fértil y subsuelo con escasos recursos metálicos.","Suelo fértil y subsuelo con escasos recursos metálicos.","Suelo poco fértil y subsuelo relativamente rico en metales.","Suelo fértil y subsuelo relativamente rico en metales."],a:3,e:"Italia tenía tierras fértiles y un subsuelo bastante rico en metales."},
+{q:"¿Qué cambios caracterizaron a Atenas bajo el mandato de Pericles?",o:["La restauración de la monarquía y el auge del comercio de los palacios.","El gobierno de los aristócratas y la creación de las primeras colonias.","La instauración de la democracia y el auge de las artes y las letras.","La instauración de la tiranía y la redacción de las primeras leyes."],a:2,e:"Con Pericles (siglo V a. C.) Atenas vivió la democracia y su edad de oro cultural."},
+{q:"¿En qué parte del relieve griego se daban las condiciones más favorables para el crecimiento de las ciudades?",o:["En las llanuras entre la costa y la montaña.","En los pasos que comunicaban los macizos del interior.","En las laderas que bordeaban los ríos.","En las cumbres de los macizos próximos al Egeo."],a:0,e:"Las ciudades crecían en las pequeñas llanuras entre el mar y las montañas."},
+{q:"Según el mapa y la cronología, ¿en qué momento alcanzó el Imperio romano su mayor extensión?",o:["En 27 a. C., bajo Octavio Augusto.","En 284 d. C., bajo Diocleciano.","En 395 d. C., bajo Teodosio.","En 117 d. C., bajo Trajano."],a:3,e:"Con Trajano, en 117 d. C., el Imperio llegó a su máximo tamaño."},
+{q:"¿Qué grupo está formado íntegramente por regiones de Asia Menor?",o:["Frigia, Beocia y Lidia.","Frigia, Misia y Caria.","Lidia, Licia y Laconia.","Caria, Ática y Macedonia."],a:1,e:"Frigia, Misia y Caria están en Asia Menor. Beocia, Laconia, Ática y Macedonia están en Grecia."},
+{q:"¿En qué intervalo sitúa el tema la redacción de las primeras leyes griegas?",o:["Entre 700 y 480 a. C.","Entre 480 y 323 a. C.","Entre 323 y 30 a. C.","Entre 1100 y 700 a. C."],a:0,e:"Las primeras leyes escritas son de la Época Arcaica (700–480 a. C.)."},
+{q:"¿Entre qué tres regiones servía el Tíber a la vez de frontera natural y de punto de contacto?",o:["Etruria, Campania y Lacio.","Etruria, Umbría y Lacio.","Piceno, Samnio y Lucania.","Lacio, Piceno y Samnio."],a:1,e:"El Tíber separaba y a la vez unía Etruria, Umbría y el Lacio."},
+{q:"En la descripción agrícola de Grecia se mencionan la vid, la higuera, el olivo y los trigales. ¿Qué región destaca expresamente el libro por ese paisaje?",o:["Beocia.","Macedonia.","La Argólide.","El Ática."],a:3,e:"El libro pone el Ática como ejemplo de ese paisaje de vid, higuera, olivo y trigo."},
+{q:"¿Qué pareja de islas destaca el libro por su pequeño tamaño al oeste de la península itálica?",o:["Elba y Sicilia.","Elba y Capri.","Córcega y Cerdeña.","Cerdeña y Capri."],a:1,e:"Elba y Capri son pequeñas; Sicilia, Córcega y Cerdeña son islas grandes."},
+{q:"¿Qué relación hubo entre las guerras púnicas y la expansión de Roma?",o:["Vencer a Macedonia permitió a Roma dominar el Mediterráneo.","Vencer a Cartago permitió a Roma extenderse hasta Egipto y la India.","Vencer a Cartago permitió a Roma dominar el Mediterráneo.","Vencer a Grecia dio a Roma el control de Cartago."],a:2,e:"Las guerras púnicas fueron contra Cartago. Al ganarlas, Roma dominó el Mediterráneo."},
+{q:"¿Qué funciones se concentraban en el palacio de una ciudad minoica como Cnosos?",o:["El gobierno y el comercio, sin el culto.","El gobierno y el culto, con el comercio en otro centro.","Los intercambios y el culto, sin el gobierno.","El gobierno, los intercambios económicos y el culto."],a:3,e:"El palacio minoico lo reunía todo: gobierno, comercio y religión."},
+{q:"¿Cómo se distribuía el poder en el régimen romano identificado con las siglas SPQR?",o:["Entre Senado, asambleas populares y tres gobernantes permanentes.","Entre Senado, magistraturas y asambleas populares.","Entre los magistrados, las asambleas y el emperador.","Entre el Senado, los magistrados y el rey."],a:1,e:"SPQR significa «el Senado y el pueblo romano». En la República mandaban Senado, magistrados y asambleas."},
+{q:"¿Qué consecuencia tuvo para Atenas la guerra del Peloponeso (431–404 a. C.)?",o:["Su derrota ante Esparta puso fin a su edad de oro.","Su victoria sobre Esparta afianzó su poder en Grecia.","Su victoria sobre Macedonia abrió su edad de oro.","Su derrota ante Macedonia la convirtió en provincia romana."],a:0,e:"Esparta ganó la guerra y se acabó la edad de oro de Atenas."},
+{q:"Un viajero alcanza por tierra la punta de la «bota» itálica, frente a Sicilia. ¿En qué antigua región se encuentra?",o:["En Apulia.","En Brucio.","En Campania.","En Lucania."],a:1,e:"La punta de la bota es el Brucio (hoy Calabria). Apulia es el tacón."},
+{q:"Para entrar por tierra en el Peloponeso desde la Grecia continental, ¿qué accidente geográfico había que atravesar?",o:["El istmo de Corinto.","La llanura de Laconia.","El valle del Aqueronte.","El monte Helicón."],a:0,e:"El istmo de Corinto es la franja estrecha de tierra que une el Peloponeso al continente."},
+{q:"¿Quién formó el primer triunvirato junto con los dos hombres que después se enfrentaron en la guerra civil?",o:["Marco Antonio.","Octavio.","Craso.","Lépido."],a:2,e:"Primer triunvirato: Julio César, Pompeyo y Craso. César y Pompeyo acabaron en guerra."},
+{q:"Olimpia y Delos llevan el mismo símbolo en el mapa «El espacio griego». ¿Qué indica ese símbolo en ambos lugares?",o:["Una colonia de la costa de Asia Menor.","La sede de un palacio de época minoica.","La capital de una región de la Grecia peninsular.","La presencia de un gran santuario."],a:3,e:"Olimpia (de Zeus) y Delos (de Apolo) eran grandes santuarios."},
+{q:"De las islas situadas al oeste de Italia, ¿cuál identifica el libro como perteneciente hoy a Francia?",o:["Capri.","Elba.","Córcega.","Cerdeña."],a:2,e:"Córcega es hoy francesa; Cerdeña, Elba y Capri son italianas."},
+{q:"¿Qué logro corresponde a Filipo y cuál a su hijo Alejandro Magno?",o:["Filipo unificó Grecia y Alejandro limitó sus conquistas a Asia Menor.","Filipo llegó a la India y Alejandro se limitó a Asia Menor.","Filipo llegó a Egipto y la India y Alejandro unificó Grecia.","Filipo unificó Grecia y Alejandro llegó a Egipto y la India."],a:3,e:"El padre, Filipo, unificó Grecia; el hijo, Alejandro, conquistó hasta Egipto y la India."},
+{q:"¿Qué medidas atribuye el texto a la península itálica, primero de norte a sur y después a lo ancho de su parte central?",o:["Unos 1 000 km y unos 150 km.","Unos 1 000 km y unos 500 km.","Unos 150 km y unos 1 000 km.","Unos 500 km y unos 150 km."],a:0,e:"Italia es larga y estrecha: unos 1 000 km de norte a sur y unos 150 km de ancho en el centro."},
+{q:"¿Qué cronología empareja cada capital con la caída de su parte del Imperio romano?",o:["Roma en 395 y Constantinopla en 476.","Constantinopla en 395 y Roma en 476.","Roma en 476 y Constantinopla en 1453.","Constantinopla en 476 y Roma en 1453."],a:2,e:"Roma (Occidente) cayó en 476; Constantinopla (Oriente) aguantó hasta 1453."},
+{q:"¿Qué descripción corresponde a los griegos de la época de la guerra de Troya?",o:["Pertenecían a reinos nacidos de la división de un imperio.","Formaban ciudades bajo el mando de aristócratas.","Se organizaban en colonias que ya comerciaban con moneda.","Vivían en ciudades fortificadas bajo el mando de reyes."],a:3,e:"Eran los micénicos: ciudades amuralladas gobernadas por reyes."},
+{q:"En el mapa «El espacio griego», ¿en qué orden se encuentran estas ciudades al recorrer la costa de Asia Menor de norte a sur?",o:["Éfeso, Pérgamo, Halicarnaso, Mileto.","Halicarnaso, Mileto, Éfeso, Pérgamo.","Pérgamo, Éfeso, Mileto, Halicarnaso.","Mileto, Halicarnaso, Pérgamo, Éfeso."],a:2,e:"De norte a sur: Pérgamo, Éfeso, Mileto y Halicarnaso."},
+{q:"Un itinerario antiguo enlaza Agrigento y Siracusa sin abandonar la misma isla. ¿Por qué isla discurre?",o:["Por Sicilia.","Por Elba.","Por Cerdeña.","Por Córcega."],a:0,e:"Agrigento y Siracusa son ciudades de Sicilia."},
+{q:"Una nave busca Ítaca. ¿Qué rumbo debe seguir una vez situada frente a la Grecia peninsular?",o:["Hacia las islas próximas a la costa de Asia Menor.","Hacia las islas Jónicas, al oeste del continente.","Hacia las Cícladas, al sureste de la Grecia continental.","Hacia las Espóradas, en el norte del Egeo."],a:1,e:"Ítaca, la isla de Ulises, es una de las islas Jónicas, al oeste de Grecia."},
+{q:"¿Cómo distribuyó Diocleciano los cargos de la tetrarquía?",o:["Entre un augusto y tres césares.","Entre cuatro césares de igual rango.","Entre tres augustos y un único césar.","Entre dos augustos y dos césares."],a:3,e:"Tetrarquía = gobierno de cuatro: dos augustos y dos césares."},
+{q:"¿Qué dos novedades, una cultural y otra política, sitúa el tema en la Edad Oscura?",o:["El alfabeto griego y la polis.","La moneda y la polis.","La moneda y las leyes escritas.","El alfabeto griego y la democracia ateniense."],a:0,e:"En la Edad Oscura nacieron el alfabeto griego y la polis (la ciudad-estado)."},
+{q:"¿Qué rasgo de la posición de Roma explica que recibiese influencias desde los cuatro puntos cardinales?",o:["Su ubicación entre las costas del Adriático y del Egeo.","Su cercanía a los Alpes y a las islas del Tirreno.","Su situación central en Italia y en el Mediterráneo.","Su posición al sur del Lacio y al este del Samnio."],a:2,e:"Roma está en el centro de Italia, e Italia en el centro del Mediterráneo."},
+{q:"Una ruta por las Cícladas parte de Tera, la actual Santorini. ¿Qué dos escalas permiten continuar dentro del mismo archipiélago?",o:["Paros y Naxos.","Lesbos y Rodas.","Ítaca y Eubea.","Quíos y Samos."],a:0,e:"Paros y Naxos son Cícladas, como Tera."},
+{q:"¿Qué resultado corresponde a las guerras médicas, libradas entre 490 y 449 a. C.?",o:["Esparta impuso su dominio a Atenas.","Los griegos vencieron a los persas.","Los persas vencieron a los griegos.","Los atenienses vencieron a los espartanos."],a:1,e:"Las guerras médicas fueron contra los persas, y ganaron los griegos (Maratón, Salamina…)."},
+{q:"¿Qué circunstancia llevó a Roma a ensayar los triunviratos a finales del siglo I a. C.?",o:["Una crisis social y económica.","La rivalidad entre Roma y Cartago.","La división territorial del Imperio.","La expulsión del último rey."],a:0,e:"Una grave crisis social y económica hizo que se probara a repartir el poder entre tres."},
+{q:"Un viajero atraviesa Italia de costa a costa por el centro. Otro sale de la península hacia el norte. ¿Qué cordillera se interpone en cada trayecto, respectivamente?",o:["Los Apeninos en ambos trayectos.","Los Alpes y los Apeninos.","Los Apeninos y los Alpes.","Los Alpes en ambos trayectos."],a:2,e:"Los Apeninos recorren Italia por el centro; los Alpes la cierran por el norte."},
+{q:"Una exposición dedica una sala a cada uno de los tres centros principales de la civilización micénica. Si dos llevan los nombres de Micenas y Argos, ¿qué nombre corresponde a la tercera?",o:["Epidauro.","Corinto.","Cnosos.","Tirinte."],a:3,e:"Micenas, Argos y Tirinte. Cnosos era minoica, en Creta."},
+{q:"¿Qué combinación de fecha y personaje corresponde a la fundación legendaria de Roma?",o:["753 a. C. y Tarquino el Soberbio.","509 a. C. y Tarquino el Soberbio.","753 a. C. y Rómulo.","509 a. C. y Rómulo."],a:2,e:"Según la leyenda, Rómulo fundó Roma en 753 a. C. En 509 a. C. cayó Tarquino."},
+{q:"Un espartano y un ateniense indican la región de la que procede cada uno. ¿Qué nombres darían, en ese orden?",o:["Laconia y Ática.","Ática y Laconia.","Argólide y Beocia.","Beocia y Argólide."],a:0,e:"Esparta está en Laconia; Atenas, en el Ática."},
+{q:"En la Edad Arcaica, las rivalidades políticas y los problemas sociales alteraron el gobierno de las ciudades. ¿En qué consistió el cambio?",o:["Una oligarquía tomó el poder que había ejercido un solo ciudadano.","Un ciudadano se hizo con el poder que ejercía la oligarquía.","Los reyes repartieron su poder entre varias ciudades.","Las asambleas sustituyeron a los reyes de los palacios."],a:1,e:"Fue la tiranía: un solo ciudadano, el tirano, se quedó con el poder de la oligarquía."},
+{q:"¿Qué secuencia distingue la victoria de Octavio en el conflicto del segundo triunvirato y el comienzo del Imperio?",o:["Octavio venció en 27 a. C. y el Imperio comenzó en 31 a. C.","Octavio venció en 31 a. C. y el Imperio comenzó en 43 a. C.","Octavio venció en 43 a. C. y el Imperio comenzó en 31 a. C.","Octavio venció en 31 a. C. y el Imperio comenzó en 27 a. C."],a:3,e:"Primero ganó en Accio (31 a. C.) y después, en 27 a. C., empezó el Imperio."},
+{q:"Un viajero sale de la capital de Beocia y llega a la capital de Macedonia en la que nació Alejandro Magno. ¿Qué recorrido hace?",o:["De Atenas a Tebas.","De Pela a Tebas.","De Tebas a Pela.","De Tebas a Esparta."],a:2,e:"Tebas es la capital de Beocia y Pela la de Macedonia."},
+{q:"¿Qué descripción sitúa el núcleo originario de Roma?",o:["La llanura de Etruria, al pie de siete colinas y junto al Arno.","La llanura del Lacio, al pie de siete colinas y junto al Tíber.","La llanura del Lacio, al pie de los Alpes y junto al río Po.","La llanura de Campania, al pie de los Apeninos y junto al Tíber."],a:1,e:"Roma nació en el Lacio, junto al Tíber y sus siete colinas."},
+{q:"¿Por qué la idea griega del mar como «ponto» ayuda a explicar la fundación de colonias?",o:["Los ríos navegables unían las islas con el interior.","Las llanuras costeras formaban una ruta terrestre continua.","Las colonias crecieron al pie de los grandes macizos del interior.","El relieve aislaba las ciudades y el mar las comunicaba."],a:3,e:"Las montañas separaban, pero el mar era un camino que unía."},
+{q:"Un itinerario parte del Lacio, baja a la fértil región vecina y después gira al este, hacia el Samnio. ¿Qué región atraviesa entre el Lacio y el Samnio?",o:["La Galia Cisalpina.","Campania.","Lucania.","Etruria."],a:1,e:"Al sur del Lacio está Campania, una región muy fértil."},
+{q:"Octavio compartió el poder antes de ser emperador. ¿Quiénes fueron sus dos colegas en el segundo triunvirato?",o:["Marco Antonio y Pompeyo.","Julio César y Craso.","Pompeyo y Julio César.","Lépido y Marco Antonio."],a:3,e:"Segundo triunvirato: Octavio, Marco Antonio y Lépido."},
+{q:"Según las fechas del tema, ¿en qué año coexistían las civilizaciones minoica y micénica?",o:["En 1050 a. C.","En 1700 a. C.","En 1400 a. C.","En 1150 a. C."],a:2,e:"Hacia 1400 a. C. existían las dos; en 1700 aún no había micénicos y en 1150 ya no había minoicos."},
+{q:"El libro sitúa el final de la historia de la Roma antigua unos trece siglos después de su fundación. ¿A qué pueblos atribuye la caída de Occidente?",o:["A los pueblos germanos.","A los cartagineses.","A los griegos de Macedonia.","A los turcos de Constantinopla."],a:0,e:"Los pueblos germanos acabaron con el Imperio de Occidente en 476."},
+{q:"¿Cómo quedó organizado el territorio conquistado por Alejandro Magno inmediatamente después de su muerte?",o:["Se convirtió en una provincia romana.","Se repartió entre varios reinos.","Pasó a una liga dirigida por Atenas.","Quedó en manos de un solo rey."],a:1,e:"Sus generales se repartieron el imperio en varios reinos: los reinos helenísticos."},
+{q:"¿Qué dos ciudades pertenecían a la Argólide, región que destacó en época micénica?",o:["Micenas y Tebas.","Esparta y Epidauro.","Argos y Epidauro.","Corinto y Esparta."],a:2,e:"Argos y Epidauro (y también Micenas) están en la Argólide."},
+{q:"¿Qué ciudad sitúa el mapa de Italia junto al Adriático, al sur de la desembocadura del Po?",o:["Florencia.","Rávena.","Tarquinia.","Nápoles."],a:1,e:"Rávena está en la costa del Adriático, al sur del delta del Po."},
+{q:"¿Qué conjunto de indicios permitiría situar una descripción de la vida romana en el Bajo Imperio?",o:["Gobierno difícil, crisis económica y decadencia urbana.","Estabilidad política, auge económico y decadencia urbana.","Estabilidad política, crisis económica y crecimiento urbano.","Gobierno difícil, auge económico y crecimiento urbano."],a:0,e:"El Bajo Imperio fue una época de crisis en todo: gobierno, economía y ciudades."},
+{q:"¿Qué macizo señala el mapa «El espacio griego» junto al santuario de Delfos?",o:["El Citerón.","El Helicón.","El Parnaso.","El Olimpo."],a:2,e:"Delfos está en las laderas del monte Parnaso."},
+{q:"El término «física» designa la ciencia que estudia las propiedades de la materia y la energía. ¿Qué significado tenía el formante griego «fis-i-»?",o:["Naturaleza.","Lugar.","Dentro.","Medida o medición."],a:0,e:"Physis = naturaleza. Lo vemos en física o fisiología."},
+{q:"¿Qué consecuencia económica atribuye el texto a la emigración griega y a la fundación de colonias en época arcaica?",o:["Los intercambios se concentraron en la Grecia continental.","Se desarrolló el comercio y empezó a usarse la moneda.","Las rutas terrestres desplazaron a las marítimas.","Los palacios pasaron a dirigir los intercambios."],a:1,e:"Las colonias impulsaron el comercio y empezó a usarse la moneda."},
+{q:"¿Qué río dividía en dos la Galia Cisalpina y cuál regaba Etruria, respectivamente?",o:["El Arno y el Po.","El Tíber y el Arno.","El Po y el Tíber.","El Po y el Arno."],a:3,e:"El Po cruza la Galia Cisalpina (el norte) y el Arno riega Etruria."},
+{q:"Un documento romano del año 315 d. C. menciona al emperador reinante. Según las fechas de los mandatos que da el libro, ¿de quién se trata?",o:["De Constantino.","De Diocleciano.","De Octavio Augusto.","De Teodosio."],a:0,e:"Constantino gobernó entre 306 y 337 d. C. Diocleciano ya había dejado el poder en 305."},
+{q:"Una descripción detallada de la superficie de un terreno recibe el nombre de «topografía». ¿Qué idea aporta a esa palabra el formante griego «topo-»?",o:["La de medida.","La de lugar.","La de exterior.","La de naturaleza."],a:1,e:"Topos = lugar. Lo vemos en topografía o topónimo."},
+{q:"¿De dónde procede el nombre de la civilización que floreció en Creta entre 1800 y 1200 a. C.?",o:["De su ciudad principal, Cnosos.","Del rey macedonio Filipo.","Del legendario rey Minos.","De la ciudad de Micenas."],a:2,e:"«Minoica» viene de Minos, el legendario rey de Creta."}
+];
+const L="ABCD",KEY="ccq-best-v1";
+const YES=["¡Golazo!","¡Por la escuadra!","¡Gol de chilena!","¡Toque de crack!","¡Al fondo de la red!"];
+const NO=["¡Al palo!","¡Fuera de juego!","¡Rozó el larguero!","¡Paradón del portero!","¡Se fue fuera!"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=x=>(Math.round(x*10)/10).toLocaleString("es-ES",{maximumFractionDigits:1});
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clampN=n=>Math.max(1,Math.min(60,Math.round(+n)||10));
+let S={view:"start",n:10};
+let quitArm=0;
+
+function fresh(n){const order=shuffle([...Array(Q.length).keys()]).slice(0,n);return{view:"play",n,order,perm:order.map(()=>shuffle([0,1,2,3])),i:0,picks:[],cheer:[]}}
+function tally(){let ok=0;S.picks.forEach((p,j)=>{if(p===Q[S.order[j]].a)ok++});return{ok,ko:S.picks.length-ok}}
+function loadBest(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+function saveBest(b){try{localStorage.setItem(KEY,JSON.stringify(b))}catch(e){}}
+
+function route(){
+  for(const v of ["start","play","end"])$(v).hidden=S.view!==v;
+  $("board").hidden=S.view==="start";
+  if(S.view==="start")renderStart();else if(S.view==="play")renderPlay();else renderEnd();
+}
+function setBall(p){$("ball").style.setProperty("--p",Math.max(0,Math.min(1,p)))}
+function setBoard(mid){const t=tally();$("okN").textContent=t.ok;$("koN").textContent=t.ko;$("mid").innerHTML=mid}
+
+function renderStart(){
+  S.n=clampN(S.n);
+  $("nOut").textContent=S.n;$("nRange").value=S.n;
+  $("chips").innerHTML=[5,10,15,20,30,60].map(v=>`<button class="chip" data-n="${v}" aria-pressed="${v===S.n}">${v===60?"Todas (60)":v}</button>`).join("");
+  setBall(0);
+  const b=loadBest();
+  $("best").hidden=!b;
+  if(b)$("best").innerHTML=`Mejor nota en este dispositivo: <b>${esc(fmt(b.mark))}</b> con ${esc(b.n)} ${b.n==1?"pregunta":"preguntas"}`;
+}
+function renderPlay(){
+  const k=S.order[S.i],q=Q[k],p=S.perm[S.i],done=S.picks.length>S.i;
+  setBoard(`Pregunta<strong>${S.i+1} de ${S.n}</strong>`);
+  setBall((S.i+(done?1:0))/S.n);
+  $("qCount").textContent=`Pregunta ${S.i+1} de ${S.n}`;
+  $("qText").textContent=q.q;
+  const pick=done?S.picks[S.i]:-1;
+  $("opts").innerHTML=p.map((oi,pos)=>{
+    let cls="opt",mk="";
+    if(done){if(oi===q.a){cls+=" ok";mk="✓"}else if(oi===pick){cls+=" ko";mk="✗"}else cls+=" dim"}
+    return `<button class="${cls}" data-o="${oi}"${done?" disabled":""}><b>${L[pos]}</b><span>${esc(q.o[oi])}</span><i aria-hidden="true">${mk}</i></button>`;
+  }).join("");
+  const fb=$("fb");
+  fb.hidden=!done;
+  if(done){
+    const right=pick===q.a,cp=p.indexOf(q.a);
+    fb.className="fb "+(right?"ok":"ko");
+    $("fbTitle").textContent=S.cheer[S.i]||(right?YES[0]:NO[0]);
+    $("fbText").textContent=right?"¡Respuesta correcta!":`La respuesta correcta era la ${L[cp]}: ${q.o[q.a]}`;
+    $("fbWhy").textContent=q.e;
+    $("next").textContent=S.i+1<S.n?"Siguiente pregunta":"Ver el resultado final";
+  }
+  quitArm=0;$("quit").textContent="Salir del partido";
+}
+function answer(oi){
+  if(S.view!=="play"||S.picks.length>S.i)return;
+  S.picks.push(oi);
+  S.cheer[S.i]=rnd(oi===Q[S.order[S.i]].a?YES:NO);
+  renderPlay();
+  $("next").focus({preventScroll:true});
+  $("fb").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+function next(){
+  if(S.picks.length<=S.i)return;
+  if(S.i+1<S.n){S.i++;renderPlay();$("play").scrollIntoView({block:"start"});window.scrollTo({top:0})}
+  else{S.view="end";route();window.scrollTo({top:0})}
+}
+function renderEnd(){
+  const t=tally(),mark=t.ok/S.n*10;
+  setBoard("Final<strong>del partido</strong>");setBall(1);
+  $("mark").textContent=fmt(mark);
+  $("sOk").textContent=t.ok;$("sKo").textContent=t.ko;$("sN").textContent=S.n;
+  const [h,m]=mark>=10?["¡Partido perfecto!","Ni un fallo. Eres un crack de la Cultura Clásica."]:
+    mark>=9?["¡Campeón de Liga!","Te lo sabes casi todo. Repasa el fallo y a por el 10."]:
+    mark>=7?["¡Notable! Plaza de Champions","Gran partido. Mira los fallos de abajo y sube al 9."]:
+    mark>=5?["Aprobado: partido ganado","Has ganado, pero hay que seguir entrenando. Repasa los fallos."]:
+    ["Hoy tocó perder","El próximo partido se gana. Repasa los fallos y vuelve a jugar."];
+  $("msgT").textContent=h;$("msgP").textContent=m;
+  const miss=S.picks.map((p,j)=>({p,q:Q[S.order[j]],k:S.order[j]})).filter(x=>x.p!==x.q.a);
+  $("review").innerHTML=miss.length?`<h3>Repasa tus fallos</h3>`+miss.map(x=>`<div class="rv"><p class="q">${esc(x.q.q)}</p><p class="y">✗ Tu respuesta: ${esc(x.q.o[x.p])}</p><p class="c">✓ Correcta: ${esc(x.q.o[x.q.a])}</p></div>`).join(""):`<h3>Portería a cero: ningún fallo</h3>`;
+  if(!S.saved){
+    S.saved=1;
+    const b=loadBest();
+    if(!b||mark>b.mark||(mark===b.mark&&S.n>b.n))saveBest({mark,n:S.n});
+    if(mark>=5)confetti();
+  }
+}
+
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const c=$("fx"),x=c.getContext("2d"),d=devicePixelRatio||1;
+  c.width=innerWidth*d;c.height=innerHeight*d;x.scale(d,d);
+  const cols=["#cb3524","#ffffff","#1b2557","#cb3524"];
+  const P=Array.from({length:140},()=>({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.6,w:6+Math.random()*7,h:9+Math.random()*9,vy:2+Math.random()*3,vx:-1.5+Math.random()*3,r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*4)]}));
+  const t0=performance.now();
+  const step=t=>{
+    x.clearRect(0,0,innerWidth,innerHeight);
+    for(const p of P){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.strokeStyle="rgba(0,0,0,.15)";x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.strokeRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+    if(t-t0<4200)requestAnimationFrame(step);else x.clearRect(0,0,innerWidth,innerHeight);
+  };
+  requestAnimationFrame(step);
+}
+
+$("nRange").addEventListener("input",e=>{S.n=clampN(e.target.value);renderStart()});
+$("minus").addEventListener("click",()=>{S.n=clampN(S.n-1);renderStart()});
+$("plus").addEventListener("click",()=>{S.n=clampN(S.n+1);renderStart()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){S.n=clampN(b.dataset.n);renderStart()}});
+$("go").addEventListener("click",()=>{S=fresh(clampN(S.n));route();window.scrollTo({top:0})});
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)answer(+b.dataset.o)});
+$("next").addEventListener("click",next);
+$("quit").addEventListener("click",()=>{
+  if(quitArm){S={view:"start",n:S.n};route();return}
+  quitArm=1;$("quit").textContent="¿Seguro? Pulsa otra vez para salir";
+  setTimeout(()=>{if(quitArm){quitArm=0;$("quit").textContent="Salir del partido"}},3500);
+});
+$("again").addEventListener("click",()=>{S=fresh(S.n);route();window.scrollTo({top:0})});
+$("change").addEventListener("click",()=>{S={view:"start",n:S.n};route();window.scrollTo({top:0})});
+document.addEventListener("keydown",e=>{
+  if(S.view!=="play"||e.altKey||e.ctrlKey||e.metaKey)return;
+  const done=S.picks.length>S.i;
+  if(!done){
+    const k=e.key.toLowerCase(),pos="abcd".indexOf(k)>-1?"abcd".indexOf(k):"1234".indexOf(k);
+    if(pos>-1){e.preventDefault();answer(S.perm[S.i][pos])}
+  }else if((e.key==="Enter"&&!e.target.closest("button"))||e.key==="ArrowRight"){e.preventDefault();next()}
+});
+
+window.claude?.hot?.snapshot?.(()=>S);
+const boot=d=>{if(d&&d.view&&(d.view==="start"||Array.isArray(d.order)))S=d;route()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
